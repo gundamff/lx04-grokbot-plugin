@@ -52,11 +52,16 @@ class TestSecrets(unittest.TestCase):
 
 class TestReplyInbox(unittest.IsolatedAsyncioTestCase):
     async def test_http_complete(self) -> None:
-        inbox = ReplyInbox(ROOT / "runtime" / "test-inbox")
+        import shutil
+        base = ROOT / "runtime" / "test-inbox-fresh"
+        if base.exists():
+            shutil.rmtree(base)
+        inbox = ReplyInbox(base)
         inbox.bind_loop(asyncio.get_running_loop())
-        fut_task = asyncio.create_task(inbox.wait("t1", timeout=5))
-        await asyncio.sleep(0.05)
-        ok = await inbox.complete("t1", "答一句")
+        turn_id = "turn-unique-1"
+        fut_task = asyncio.create_task(inbox.wait(turn_id, timeout=5))
+        await asyncio.sleep(0.2)
+        ok = await inbox.complete(turn_id, "答一句")
         self.assertTrue(ok)
         self.assertEqual(await fut_task, "答一句")
 
