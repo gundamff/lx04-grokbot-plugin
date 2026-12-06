@@ -3,10 +3,10 @@
 面向 **小米小爱触屏音箱 LX04**（[`lx04-onebot`](https://github.com/gundamff/lx04-onebot) / 产品名 **老爱桌面**）的独立 **Grok Bot** 伴随支持仓库。
 
 > [!WARNING]
-> **当前状态：脚手架（Scaffold）**
-> - 本仓提供可导入的 Grok Bot **Skills**（`SKILL.md`）、4寸音箱系统提示词参考、以及音箱 APK `:8876` 的纯标准库辅助客户端。
-> - **尚未宣称** Grok Bot ↔ LX04 真机端到端长跑已完成验证。
-> - **明确边界**：本仓只做 Grok Bot 侧支持；**不包含** AstrBot 插件、DSH 酒馆插件、Hermes 或刷机逻辑。严禁提交 API Key、Token、Cookie 或 APK。
+> **当前状态：脚手架 + 最小可试 OneBot 桥（尚未宣称真机长跑已通过）**
+> - 本仓提供可导入的 Grok Bot **Skills**（`SKILL.md`）、4寸音箱系统提示词参考、音箱 APK `:8876` 纯标准库辅助客户端，以及面向明早试聊的 **OneBot v11 反向 WS → Webhook 例程桥**（默认并行端口 `:6201` / `:6202`，不占 AstrBot 常见的 `:6200`）。
+> - **诚实边界**：在用户本人于 Grok Bot 里确认创建 webhook 例程、把 URL/key 写入本机忽略的 `config/secrets.local.json`、并临时将 `lx04-onebot` 的 `reverse_ws_url` 指向 `:6201` 之前，**还不能**直接用音箱与单位电脑助手对话（此时桥仅以 stub 模式回应自检提示）。
+> - **明确边界**：本仓只做 Grok Bot 侧支持；**不包含** AstrBot 插件、DSH 酒馆插件、自定义 KWS、全双工 realtime 或刷机逻辑。严禁提交 API Key、Token、Cookie、Webhook Key 或 APK。
 
 ---
 
@@ -14,7 +14,7 @@
 
 | 仓库 | 职责边界 | 地址 |
 | :--- | :--- | :--- |
-| **lx04-grokbot-plugin（本仓库）** | Grok Bot 侧技能包 + `:8876` 辅助客户端 | [gundamff/lx04-grokbot-plugin](https://github.com/gundamff/lx04-grokbot-plugin) |
+| **lx04-grokbot-plugin（本仓库）** | Grok Bot 侧技能包 + `:8876` 客户端 + OneBot→Webhook 试聊桥 | [gundamff/lx04-grokbot-plugin](https://github.com/gundamff/lx04-grokbot-plugin) |
 | **lx04-onebot** | 音箱主体应用（Path B、PhoneBox `laoai-orb`、OneBot、TTS、APK `:8876`） | [gundamff/lx04-onebot](https://github.com/gundamff/lx04-onebot) |
 | **lx04-flash** | 刷机与设备准备 | [gundamff/lx04-flash](https://github.com/gundamff/lx04-flash) |
 | **lx04-astrbot-plugin** | AstrBot 宿主插件（形态不同，能力意图对齐） | [gundamff/lx04-astrbot-plugin](https://github.com/gundamff/lx04-astrbot-plugin) |
@@ -25,11 +25,11 @@
 
 ## Grok Bot 真实承载方式
 
-Grok Bot **没有** AstrBot 那种 `data/plugins/` + `metadata.yaml` + `main.py` 的官方自定义宿主插件加载器。本仓按公开可复用的扩展点组织：
+Grok Bot **没有** AstrBot 那种 `data/plugins/` + `metadata.yaml` + `main.py` 的官方自定义宿主插件加载器。本仓只使用公开可复用的真实扩展点：
 
-1. **Skills（主路径）**：`skills/*/SKILL.md`（YAML `name` / `description` + Markdown 步骤），导入 Grok Bot 私有技能库；后续可再打进 Bot Template。
-2. **提示词参考**：`prompts/system_speaker_zh.md`（4寸横屏语音终端约束）。
-3. **辅助脚本**：`python/speaker_apk_client.py`（纯标准库），在可访问音箱局域网的机器上调用 `:8876`。
+1. **Skills（能力规范）**：`skills/*/SKILL.md`（YAML `name` / `description` + Markdown 步骤），导入 Grok Bot 私有技能库；后续可再打进 Bot Template。
+2. **Webhook Routine（音箱对话唤醒路径）**：见官方 [Routine triggers](https://docs.grok.com/grok-bot/routine-triggers)，由本仓 `python/onebot_grokbot_bridge.py` 承接标准 OneBot v11 反向 WS 并转发到 webhook，再等待回帖送回 `lx04-onebot`。
+3. **提示词与辅助脚本**：`prompts/system_speaker_zh.md`、`python/speaker_apk_client.py`（直连 `:8876`）、`python/send_bridge_reply.py`（例程回帖助手）。
 
 详细说明见 [`docs/architecture.md`](docs/architecture.md)。
 
@@ -44,20 +44,25 @@ Grok Bot **没有** AstrBot 那种 `data/plugins/` + `metadata.yaml` + `main.py`
 导入方式（任选其一，以当前 Grok Bot 产品界面为准）：
 
 - 在与 Bot 的对话中附上本仓 `SKILL.md`，请 Bot **保存为私有技能**；或
-- 按 Grok Bot / Cursor 技能文档，将技能目录放到个人技能库后启用。
+- 按 Grok Bot 技能文档，将技能目录放到个人技能库后启用。
 
-本脚手架**不**伪造不存在的「一键安装到 Grok Bot 插件市场」API。
+本仓**不**伪造不存在的「一键安装到 Grok Bot 插件市场」API。
 
+---
 
+## 明早音箱试聊（OneBot → Webhook 并行桥）
 
-## 明早音箱试聊（OneBot 桥）
+真实唤醒 Grok Bot 的方式是 **webhook 例程**，并刻意使用**并行端口**以免改坏现网 AstrBot 主路（常见 `:6200`）：
 
-真实唤醒 Grok Bot 的方式是 **webhook 例程**（见官方 Routine triggers 文档），不是伪造宿主插件 API。
-
-1. 运行 `python/onebot_grokbot_bridge.py`（默认 OneBot `:6201` + 回帖 HTTP `:6202`）。
-2. 将 webhook URL/key 写入本机忽略的 `config/secrets.local.json`。
-3. **临时**把 `lx04-onebot` 的 `reverse_ws_url` 指到该桥；试完改回 AstrBot。
-4. 详细清单与「还缺用户本人哪一步」见 [`docs/morning-try.md`](docs/morning-try.md)。
+1. 在「单位电脑」Grok Bot 里创建并确认 **webhook** 例程（提示词正文见 [`docs/routine-prompt.md`](docs/routine-prompt.md)）。
+2. 复制 `config/secrets.example.json` 为本机忽略的 `config/secrets.local.json`，填入例程面板里的 Webhook URL 和 key。
+3. 启动桥（Windows 一键脚本或 Python，默认 OneBot `:6201` + 回帖 HTTP `:6202`）：
+   ```powershell
+   .\scripts\start_bridge.ps1 -VerboseLog
+   ```
+   未配真实 webhook 时默认进入 **stub** 模式，返回「桥已就绪但缺 webhook」用于自检接线。
+4. **临时**把本机 `lx04-onebot` 忽略配置里的 `onebot.reverse_ws_url` 指到 `ws://<跑桥电脑IP>:6201/ws`（试完改回 `6200`/AstrBot 即可）。
+5. 完整明早步骤、**用户必须亲自完成的清单**与排障说明见 [`docs/morning-try.md`](docs/morning-try.md)；最近一次交接摘要见 [`docs/agy-handoff-result.md`](docs/agy-handoff-result.md)。
 
 ---
 
@@ -93,20 +98,19 @@ python python/speaker_apk_client.py speak --base-url http://<音箱IP>:8876 --te
 
 **刻意不同 / 留给下一步：**
 
-- 无 AstrBot 式聊天指令（`/lx04_speak` 等）；Grok Bot 侧通过技能 + CLI/HTTP 完成同等意图
-- 尚未提供已发布的 Bot Template 打包
-- 尚未做 Grok Bot 真机提醒/播报长跑验证
-- 主轮次对话仍由主体仓 OneBot（或其他后端）承载，本仓不实现对话网关
+- 无 AstrBot 式宿主聊天指令（`/lx04_speak` 等）；Grok Bot 侧通过技能 + CLI/HTTP 完成同等意图
+- 音箱主轮次对话接入通过并行端口的 OneBot → Webhook 桥实现，不改动 `lx04-onebot` 默认指向，也不影响现网 AstrBot 主路
+- 尚未提供已发布的 Bot Template 打包，尚未宣称真机长跑验证
 
 ---
 
-## 本地测试（无需音箱）
+## 本地测试（无需音箱、无需真实 webhook）
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-覆盖：URL 规范化、TTS 分段预览、mock HTTP 客户端、技能 frontmatter 与 README 仓边界检查。
+覆盖：`:8876` 客户端、URL 规范化、TTS 分段预览、技能 frontmatter 与公开仓边界检查，以及 OneBot 反向 WS 桥的 stub / mock webhook HTTP 往返 / 群聊与文件回退 / 错误与超时 / 断线重连兜底投递测试。
 
 ---
 
@@ -115,17 +119,32 @@ python -m unittest discover -s tests -v
 ```text
 lx04-grokbot-plugin/
 ├── README.md
-├── plugin.json                 # 仓元数据 / lx04-onebot 指针友好清单（platform=grokbot）
+├── plugin.json                        # 仓元数据 / lx04-onebot 指针友好清单（platform=grokbot）
 ├── .gitignore
-├── docs/architecture.md
-├── prompts/system_speaker_zh.md
+├── config/
+│   ├── grokbot-companion.example.toml
+│   └── secrets.example.json           # 复制为 secrets.local.json（已 gitignore）
+├── docs/
+│   ├── architecture.md
+│   ├── morning-try.md                 # 明早试聊步骤与人工必做清单
+│   ├── routine-prompt.md              # Webhook 例程提示词正文
+│   └── agy-handoff-result.md          # 实现审查、测试结果与交接摘要
+├── prompts/
+│   └── system_speaker_zh.md
+├── python/
+│   ├── onebot_grokbot_bridge.py       # OneBot v11 反向 WS (:6201) -> Webhook 桥
+│   ├── send_bridge_reply.py           # 例程回帖助手（HTTP :6202 + 文件兜底）
+│   ├── speaker_apk_client.py          # 音箱 APK :8876 纯标准库客户端
+│   └── stdlib_ws.py                   # 纯标准库 RFC 6455 WebSocket
+├── scripts/
+│   └── start_bridge.ps1               # Windows 启动脚本（无硬编码密钥）
 ├── skills/
 │   ├── lx04-speaker-ux/SKILL.md
 │   ├── lx04-proactive-speak/SKILL.md
 │   └── lx04-grokbot-setup/SKILL.md
-├── python/speaker_apk_client.py
-├── config/grokbot-companion.example.toml
-└── tests/test_speaker_apk_client.py
+└── tests/
+    ├── test_onebot_bridge.py
+    └── test_speaker_apk_client.py
 ```
 
 ---

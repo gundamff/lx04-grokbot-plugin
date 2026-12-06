@@ -40,6 +40,10 @@ class StdlibWebSocketConnection:
         self._closed = False
         self._write_lock = asyncio.Lock()
 
+    @property
+    def is_closed(self) -> bool:
+        return self._closed or self._writer.is_closing()
+
     async def _send_frame(self, opcode: int, payload: bytes) -> None:
         if self._closed:
             raise ConnectionError("WebSocket connection is closed.")
@@ -67,6 +71,9 @@ class StdlibWebSocketConnection:
 
     async def send(self, data: str) -> None:
         await self._send_frame(0x1, data.encode("utf-8"))
+
+    async def ping(self, payload: bytes = b"") -> None:
+        await self._send_frame(0x9, payload)
 
     async def recv(self) -> str:
         fragments: list[bytes] = []
@@ -123,6 +130,7 @@ class StdlibWebSocketServer:
         self._port = port
         self._handler = handler
         self._server: asyncio.AbstractServer | None = None
+        self._conns: set[StdlibWebSocketConnection] = set()
         self.bound_port: int = port
 
     async def start(self) -> int:
@@ -133,12 +141,19 @@ class StdlibWebSocketServer:
         return self.bound_port
 
     async def stop(self) -> None:
+        for conn in list(self._conns):
+            try:
+                await conn.close()
+            except Exception:
+                pass
+        self._conns.clear()
         if self._server is not None:
             self._server.close()
             await self._server.wait_closed()
             self._server = None
 
     async def _handle_tcp(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        conn: StdlibWebSocketConnection | None = None
         try:
             req_line = (await asyncio.wait_for(reader.readline(), timeout=5.0)).decode(
                 "latin-1", errors="replace"
@@ -177,12 +192,16 @@ class StdlibWebSocketServer:
             conn = StdlibWebSocketConnection(
                 reader, writer, is_client=False, request_headers=headers, request_path=path
             )
+            self._conns.add(conn)
             await self._handler(conn)
         except Exception:
             try:
                 writer.close()
             except Exception:
                 pass
+        finally:
+            if conn is not None:
+                self._conns.discard(conn)
 
 
 async def connect_stdlib_ws(
@@ -222,8 +241,17 @@ async def connect_stdlib_ws(
     if len(status_parts) < 2 or status_parts[1] != "101":
         writer.close()
         raise ConnectionError(f"WebSocket handshake failed: {status_line!r}")
+    resp_headers: dict[str, str] = {}
     while True:
         line = await asyncio.wait_for(reader.readline(), timeout=timeout)
         if line in {b"\r\n", b"\n", b""}:
             break
+        decoded = line.decode("latin-1", errors="replace").strip()
+        if ":" in decoded:
+            k, v = decoded.split(":", 1)
+            resp_headers[k.strip().lower()] = v.strip()
+    expected_accept = _compute_accept_key(sec_key)
+    if resp_headers.get("sec-websocket-accept") != expected_accept:
+        writer.close()
+        raise ConnectionError("Invalid Sec-WebSocket-Accept header in server response.")
     return StdlibWebSocketConnection(reader, writer, is_client=True, request_path=path)
