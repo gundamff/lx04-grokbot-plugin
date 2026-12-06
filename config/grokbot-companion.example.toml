@@ -1,0 +1,13 @@
+# Example local config for lx04-grokbot-plugin helpers.
+# Copy to grokbot-companion.local.toml (gitignored) and edit.
+# Never put API keys, tokens, cookies, or passwords in this file.
+
+# LAN base URL of the speaker APK (老爱桌面) proactive-speak API.
+speaker_apk_base_url = "http://127.0.0.1:8876"
+
+# Optional host assist probe (NOT the public proactive-speak entry).
+# lx04-onebot host preview often uses :8875; PhoneBox agent keeps :8765.
+speaker_web_url = "http://127.0.0.1:8875"
+
+# Soft limit used by the local TTS chunk preview helper.
+tts_chunk_chars = 80

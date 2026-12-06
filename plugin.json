@@ -1,0 +1,23 @@
+{
+  "plugin_id": "grokbot-companion",
+  "name": "Grok Bot 伴随支持",
+  "platform": "grokbot",
+  "version": "0.1.0-scaffold",
+  "description": "面向 Grok Bot 的独立伴随支持包：可导入的音箱技能（SKILL.md）、4寸音箱系统提示词、音箱 APK :8876 纯标准库客户端与连通探测。Grok Bot 无 AstrBot 式宿主插件入口；本仓以 skill 包 + 辅助脚本承载。",
+  "supported_targets": ["pc"],
+  "default_target": "pc",
+  "status": "scaffold",
+  "capabilities": [
+    "speaker_system_prompt",
+    "speaker_skills",
+    "proactive_speak_apk",
+    "tts_chunking",
+    "health_probe"
+  ],
+  "entrypoint": "python/speaker_apk_client.py",
+  "extra": {
+    "repo": "https://github.com/gundamff/lx04-grokbot-plugin",
+    "skill_root": "skills/",
+    "notes": "Install by copying skills/*/SKILL.md into a Grok Bot private skill library, or by asking a Grok Bot to save them from this repo. There is no marketplace plugin loader for custom host code."
+  }
+}
