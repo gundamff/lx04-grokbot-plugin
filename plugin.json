@@ -2,9 +2,11 @@
   "plugin_id": "grokbot-companion",
   "name": "Grok Bot 伴随支持",
   "platform": "grokbot",
-  "version": "0.1.0-scaffold",
-  "description": "面向 Grok Bot 的独立伴随支持包：可导入的音箱技能（SKILL.md）、4寸音箱系统提示词、音箱 APK :8876 纯标准库客户端与连通探测。Grok Bot 无 AstrBot 式宿主插件入口；本仓以 skill 包 + 辅助脚本承载。",
-  "supported_targets": ["pc"],
+  "version": "0.2.0-bridge",
+  "description": "面向 Grok Bot 的独立伴随支持包：可导入 Skills、音箱系统提示词、:8876 客户端，以及 OneBot v11 反向 WS→webhook 例程桥（并行端口，不改 AstrBot 主路）。脚手架+可试桥，未宣称真机长跑验证。",
+  "supported_targets": [
+    "pc"
+  ],
   "default_target": "pc",
   "status": "scaffold",
   "capabilities": [
@@ -12,7 +14,9 @@
     "speaker_skills",
     "proactive_speak_apk",
     "tts_chunking",
-    "health_probe"
+    "health_probe",
+    "onebot_webhook_bridge",
+    "morning_try_path"
   ],
   "entrypoint": "python/speaker_apk_client.py",
   "extra": {

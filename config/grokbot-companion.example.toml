@@ -1,13 +1,17 @@
-# Example local config for lx04-grokbot-plugin helpers.
-# Copy to grokbot-companion.local.toml (gitignored) and edit.
-# Never put API keys, tokens, cookies, or passwords in this file.
+# Example local config for lx04-grokbot-plugin helpers / bridge.
+# Copy secrets to secrets.local.json (gitignored). Never commit keys.
+
+# Parallel OneBot reverse-WS for Grok Bot bridge (do NOT reuse AstrBot's port).
+onebot_bridge_host = "0.0.0.0"
+onebot_bridge_port = 6201
+reply_http_host = "127.0.0.1"
+reply_http_port = 6202
+
+# Point lx04-onebot reverse_ws_url at this bridge only when you want Grok Bot,
+# e.g. ws://<work-pc-lan-ip>:6201/ws — leave the AstrBot reverse-WS alone otherwise.
 
 # LAN base URL of the speaker APK (老爱桌面) proactive-speak API.
 speaker_apk_base_url = "http://127.0.0.1:8876"
-
-# Optional host assist probe (NOT the public proactive-speak entry).
-# lx04-onebot host preview often uses :8875; PhoneBox agent keeps :8765.
-speaker_web_url = "http://127.0.0.1:8875"
 
 # Soft limit used by the local TTS chunk preview helper.
 tts_chunk_chars = 80

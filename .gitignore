@@ -18,6 +18,7 @@ htmlcov/
 config/*.local.toml
 config/*.local.json
 config/secrets.*
+!config/secrets.example.json
 *.env
 .env
 .env.*
@@ -47,3 +48,7 @@ audio_cache/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Bridge runtime (reply drops, logs)
+runtime/
+!runtime/.gitkeep

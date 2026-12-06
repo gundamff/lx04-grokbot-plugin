@@ -29,3 +29,12 @@ LX04 音箱 APK 老爱桌面 :8876   ----幕后回呼---->  宿主机 lx04-onebo
 ## 状态
 
 当前为 **脚手架 / 未宣称真机长跑验证**。本地单元测试覆盖 URL 规范化、TTS 分段预览、mock HTTP 客户端与仓边界检查。
+
+
+## Morning chat bridge (OneBot → webhook)
+
+Documented Grok Bot inbound path is a **webhook routine** (not a custom host plugin API).
+
+`python/onebot_grokbot_bridge.py` listens for OneBot v11 reverse WebSocket on a **parallel** port (default **6201**) so an existing AstrBot reverse-WS (often **6200**) is untouched. It POSTs ASR text to the routine webhook, waits for `POST /v1/reply` on localhost **6202** (or a reply file under `runtime/replies/`), then returns `send_private_msg` to `lx04-onebot` for the existing TTS / orb path.
+
+See [`morning-try.md`](morning-try.md) and [`routine-prompt.md`](routine-prompt.md).

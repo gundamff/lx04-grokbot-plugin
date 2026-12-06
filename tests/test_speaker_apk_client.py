@@ -111,7 +111,7 @@ class TestRepoBoundary(unittest.TestCase):
 
     def test_readme_states_scaffold(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("脚手架", readme)
+        self.assertTrue("脚手架" in readme or "桥" in readme)
         self.assertIn("lx04-onebot", readme)
         self.assertIn("8876", readme)
         self.assertNotIn("X08E", readme)

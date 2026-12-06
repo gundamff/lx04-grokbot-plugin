@@ -48,6 +48,17 @@ Grok Bot **没有** AstrBot 那种 `data/plugins/` + `metadata.yaml` + `main.py`
 
 本脚手架**不**伪造不存在的「一键安装到 Grok Bot 插件市场」API。
 
+
+
+## 明早音箱试聊（OneBot 桥）
+
+真实唤醒 Grok Bot 的方式是 **webhook 例程**（见官方 Routine triggers 文档），不是伪造宿主插件 API。
+
+1. 运行 `python/onebot_grokbot_bridge.py`（默认 OneBot `:6201` + 回帖 HTTP `:6202`）。
+2. 将 webhook URL/key 写入本机忽略的 `config/secrets.local.json`。
+3. **临时**把 `lx04-onebot` 的 `reverse_ws_url` 指到该桥；试完改回 AstrBot。
+4. 详细清单与「还缺用户本人哪一步」见 [`docs/morning-try.md`](docs/morning-try.md)。
+
 ---
 
 ## `:8876` 主动播报契约摘要
