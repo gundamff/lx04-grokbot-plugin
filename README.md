@@ -52,17 +52,29 @@ Grok Bot **没有** AstrBot 那种 `data/plugins/` + `metadata.yaml` + `main.py`
 
 ## 明早音箱试聊（OneBot → Webhook 并行桥）
 
-真实唤醒 Grok Bot 的方式是 **webhook 例程**，并刻意使用**并行端口**以免改坏现网 AstrBot 主路（常见 `:6200`）：
+路径：`lx04-onebot`（Path B）→ `ws://127.0.0.1:6201/ws`（`onebot_grokbot_bridge.py`）→ Grok Bot **webhook 例程** → 回帖到本地 HTTP `http://127.0.0.1:6202/v1/reply` → `lx04-onebot` TTS 播报。桥刻意使用**并行端口**，不改坏现网 AstrBot 主路（默认 `:6200`）：
 
-1. 在「单位电脑」Grok Bot 里创建并确认 **webhook** 例程（提示词正文见 [`docs/routine-prompt.md`](docs/routine-prompt.md)）。
-2. 复制 `config/secrets.example.json` 为本机忽略的 `config/secrets.local.json`，填入例程面板里的 Webhook URL 和 key。
-3. 启动桥（Windows 一键脚本或 Python，默认 OneBot `:6201` + 回帖 HTTP `:6202`）：
+1. 在 Grok Bot 里创建并确认 **webhook** 例程（提示词正文见 [`docs/routine-prompt.md`](docs/routine-prompt.md)）。
+2. 复制 `config/secrets.example.json` 为本机忽略的 `config/secrets.local.json`，填入例程面板里的 Webhook URL 和 key（或改用环境变量 `LX04_GROKBOT_WEBHOOK_URL` / `LX04_GROKBOT_WEBHOOK_KEY`，切勿提交密钥）。
+3. 启动桥（Windows 一键脚本或直接跑 Python，默认 OneBot `:6201` + 回帖 HTTP `:6202`）：
    ```powershell
    .\scripts\start_bridge.ps1 -VerboseLog
+   # 或直接运行 Python：
+   # python python/onebot_grokbot_bridge.py --port 6201 --reply-port 6202 -v
    ```
    未配真实 webhook 时默认进入 **stub** 模式，返回「桥已就绪但缺 webhook」用于自检接线。
-4. **临时**把本机 `lx04-onebot` 忽略配置里的 `onebot.reverse_ws_url` 指到 `ws://<跑桥电脑IP>:6201/ws`（试完改回 `6200`/AstrBot 即可）。
+4. **临时**把本机 `lx04-onebot` 忽略配置里的 `onebot.reverse_ws_url` 指到 `ws://127.0.0.1:6201/ws`（同机）或 `ws://<跑桥电脑IP>:6201/ws`（局域网）；**试完改回 `:6200`（AstrBot）即可**。
 5. 完整明早步骤、**用户必须亲自完成的清单**与排障说明见 [`docs/morning-try.md`](docs/morning-try.md)；最近一次交接摘要见 [`docs/agy-handoff-result.md`](docs/agy-handoff-result.md)。
+
+### 实测耗时摘要（2026-12-07）
+
+在 2026-12-07（UTC+8）同一套 Path B 音箱链路下的 3 轮真机试聊实测中（回复内容均切题）：
+
+- **云端例程等待（`cloud wait`，webhook 触发 → `/v1/reply`）**：约 **47–77 s**（实测 `47.035 s` / `54.328 s` / `77.096 s`）
+- **整轮提交到首段播报就绪（`chat_wait_s`）**：约 **50–80 s**（实测 `50.14 s` / `56.81 s` / `80.10 s`）
+- **首段 TTS 合成（`tts_first_seg_ms`）**：约 **2 s**（实测 `1865–2351 ms`），本地桥自身开销 `< 1 s`
+
+主要延迟集中在 **Grok Bot 云端例程等待**，而非本地 Path B、OneBot 桥或 TTS 合成。与 AstrBot、官方 DSH headless 的完整分阶段对比见：[Path B 三种音箱对话后端分阶段耗时对比（2026-12-07）](https://github.com/gundamff/lx04-onebot/blob/main/docs/path-b-backend-latency-compare-20261207.md)。
 
 ---
 
